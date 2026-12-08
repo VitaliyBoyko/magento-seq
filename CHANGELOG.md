@@ -8,6 +8,21 @@ License: see LICENSE in the repository root.
 
 All notable changes to this project will be documented in this file.
 
+## [2026.1.3] - 2026-12-08
+
+### Added
+
+- Added MageLens and Playwright integration tests for Magento Open Source 2.4.7-p10, 2.4.8-p5, and 2.4.9, and Mage-OS 4.1.0. The suite covers storefront events, REST collection, PHP instrumentation, and Monolog forwarding.
+- Added per-platform coverage artifacts and automatic updates to the README coverage badges.
+
+### Changed
+
+- Released the module under the MIT license and expanded the README with setup and troubleshooting guidance.
+
+### Fixed
+
+- Removed explicit `curl_close()` calls from Seq delivery and connection validation to avoid deprecation notices on PHP 8.5.
+
 ## [2026.1.2] - 2026-04-26
 
 ### Added
