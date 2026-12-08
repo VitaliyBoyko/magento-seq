@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace VitaliiBoiko\Seq\Model;
 
+use DomainException;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Store\Model\ScopeInterface;
@@ -35,7 +36,11 @@ class Config
      */
     public function isEnabled(): bool
     {
-        return $this->scopeConfig->isSetFlag(self::XML_PATH_ENABLED, ScopeInterface::SCOPE_STORE);
+        try {
+            return $this->scopeConfig->isSetFlag(self::XML_PATH_ENABLED, ScopeInterface::SCOPE_STORE);
+        } catch (DomainException) {
+            return false;
+        }
     }
 
     /**
