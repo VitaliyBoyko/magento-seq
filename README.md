@@ -6,8 +6,7 @@ License: see LICENSE in the repository root.
 
 # Magento 2 Seq logging and instrumentation
 
-[![Integration CI](https://github.com/VitaliyBoyko/magento-seq/actions/workflows/integration.yml/badge.svg)](https://github.com/VitaliyBoyko/magento-seq/actions/workflows/integration.yml)
-![Playwright integration tests](.github/badges/playwright.svg)
+![Cypress integration tests](.github/badges/cypress.svg)
 ![PHP line coverage](.github/badges/php.svg)
 ![JavaScript statement coverage](.github/badges/js.svg)
 ![Template executable line coverage](.github/badges/templates.svg)
@@ -84,7 +83,7 @@ bin/magento cache:flush
 
 ## Integration tests and coverage
 
-GitHub Actions runs the MageLens Playwright suite on Magento Open Source 2.4.7-p10, 2.4.8-p5, and 2.4.9, and on Mage-OS 4.1.0. Each job uploads its coverage results. The tests use a local HTTP receiver to verify the Seq ingest URL, CLEF payloads, and API-key header. Focused browser tests also load the standalone RequireJS component and verify its beacon and fetch behavior.
+GitHub Actions runs the MageLens Cypress suite on Magento Open Source 2.4.7-p10, 2.4.8-p5, and 2.4.9, and on Mage-OS 4.1.0. Each job uploads its coverage results. The same workflow runs the Magento compatibility matrix for Composer validation, PHP lint, coding standards, compilation, static content deployment, PHPUnit, and PHPStan. The browser tests use a local HTTP receiver to verify the Seq ingest URL, CLEF payloads, and API-key header. They also load the standalone RequireJS component and verify its beacon and fetch behavior.
 
 With Docker Compose, Git, cURL, and Python 3 available, run the Mage-OS suite locally and refresh the README badge images:
 
