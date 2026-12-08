@@ -94,7 +94,7 @@ bash Test/MageLens/run.sh --coverage --update-readme
 
 The script prints the directory under `.magelens/` that contains the report. Leave out `--update-readme` for a coverage-only run. Set `SEQ_TEST_PLATFORM`, `SEQ_TEST_VERSION`, and the image overrides shown in the [workflow](.github/workflows/integration.yml) to run another matrix entry.
 
-After the full CI matrix passes on a same-repository pull request, GitHub Actions commits any changed Mage-OS badge images to the PR branch as a separate commit. Fork pull requests receive coverage artifacts and can refresh the badges with the command above.
+After the full CI matrix passes on a same-repository pull request, GitHub Actions commits any changed Mage-OS badge images to the PR branch as a separate commit marked `[skip ci]`. Fork pull requests receive coverage artifacts and can refresh the badges with the command above.
 
 ## Admin config
 

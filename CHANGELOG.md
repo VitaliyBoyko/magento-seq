@@ -13,7 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - Added MageLens and Playwright integration tests for Magento Open Source 2.4.7-p10, 2.4.8-p5, and 2.4.9, and Mage-OS 4.1.0. The suite covers storefront events, REST collection, PHP instrumentation, and Monolog forwarding.
-- Added per-platform coverage artifacts and automatic updates to the README coverage badges.
+- Added per-platform coverage artifacts and automatic updates to the README coverage badges. Badge-only commits skip CI.
 
 ### Changed
 

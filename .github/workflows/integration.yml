@@ -131,7 +131,7 @@ jobs:
                   'variables': {'input': {
                       'branch': {'repositoryNameWithOwner': os.environ['GITHUB_REPOSITORY'], 'branchName': os.environ['PR_BRANCH']},
                       'expectedHeadOid': os.environ['PR_HEAD'],
-                      'message': {'headline': 'Refresh MageLens coverage badges'},
+                      'message': {'headline': 'Refresh MageLens coverage badges [skip ci]'},
                       'fileChanges': {'additions': additions},
                   }},
               }))
