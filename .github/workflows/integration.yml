@@ -4,10 +4,10 @@ on:
   push:
     branches: [master]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: integration-${{ github.event.pull_request.number || github.ref }}
@@ -18,6 +18,8 @@ jobs:
     name: ${{ matrix.platform }} ${{ matrix.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +37,7 @@ jobs:
             version: 4.1.0
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -57,7 +59,7 @@ jobs:
           matrix.platform == 'mageos' &&
           github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: readme-badges
           path: .github/badges/*.svg
@@ -66,7 +68,7 @@ jobs:
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-${{ matrix.platform }}-${{ matrix.version }}
           path: |
@@ -78,13 +80,13 @@ jobs:
             .magelens/*/coverage/templates/
             .magelens/*/coverage/xml/
             .magelens/*/coverage/badges/*.svg
-            .magelens/*/coverage/playwright-results.json
+            .magelens/*/coverage/cypress-results.json
           include-hidden-files: true
           if-no-files-found: ignore
 
   badges:
     name: Commit README coverage badges
-    needs: magelens
+    needs: [magelens, result]
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -94,12 +96,12 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: readme-badges
           path: ${{ runner.temp }}/readme-badges
@@ -119,7 +121,7 @@ jobs:
 
           additions = []
           artifacts = Path(os.environ['RUNNER_TEMP']) / 'readme-badges'
-          for name in ('playwright.svg', 'php.svg', 'js.svg', 'templates.svg'):
+          for name in ('cypress.svg', 'php.svg', 'js.svg', 'templates.svg'):
               badge = Path('.github/badges') / name
               generated = (artifacts / name).read_bytes()
               if not badge.is_file() or badge.read_bytes() != generated:
@@ -139,3 +141,124 @@ jobs:
           if [[ -s "$input" ]]; then
             gh api graphql --input "$input" --jq '.data.createCommitOnBranch.commit.url'
           fi
+
+  matrix:
+    name: Version matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        uses: lbajsarowicz/github-action-magento-matrix@4408bf7e120052a67a2ae21ce25344eedb2d3d33 # v1.0.1
+
+  check:
+    name: "Magento ${{ matrix.magento }} @ PHP ${{ matrix.php }}"
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: read # list the files changed by the pull request
+    container:
+      image: wardenenv/php-fpm:${{ matrix.php }}-magento2 # zizmor: ignore[unpinned-images] the PHP version follows the matrix
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
+    env:
+      MAGENTO_EXTENSION_CHECK_SUMMARY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The job container starts without the image's entrypoint, which is what selects Composer 2.
+      - name: Select Composer 2
+        run: |
+          mkdir -p "$HOME/bin"
+          ln -sf /usr/bin/composer2 "$HOME/bin/composer"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Composer and syntax
+        id: static
+        uses: lbajsarowicz/github-action-magento-extension/static@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          magento-version: ${{ matrix.magento }}
+          php-version: ${{ matrix.php }}
+          checks: validate,lint
+
+      - name: Install Magento ${{ matrix.magento }}
+        id: install
+        uses: lbajsarowicz/github-action-magento-extension/install@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          magento-version: ${{ matrix.magento }}
+          php-version: ${{ matrix.php }}
+
+      - name: PHPCS
+        id: phpcs
+        uses: lbajsarowicz/github-action-magento-extension/phpcs@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          magento-version: ${{ matrix.magento }}
+          php-version: ${{ matrix.php }}
+          annotations: ${{ strategy.job-index == 0 }}
+
+      - name: Compile and static content
+        id: compile
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: lbajsarowicz/github-action-magento-extension/compile@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          magento-version: ${{ matrix.magento }}
+          php-version: ${{ matrix.php }}
+
+      - name: Unit tests
+        id: unit
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        uses: lbajsarowicz/github-action-magento-extension/phpunit@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          magento-version: ${{ matrix.magento }}
+          php-version: ${{ matrix.php }}
+          suite: unit
+          testdox: true
+
+      - name: PHPStan
+        id: phpstan
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        uses: lbajsarowicz/github-action-magento-extension/phpstan@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          magento-version: ${{ matrix.magento }}
+          php-version: ${{ matrix.php }}
+          annotations: ${{ strategy.job-index == 0 }}
+
+      - name: Upload results
+        if: ${{ always() && steps.static.outputs.result-path != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: magento-check-${{ matrix.magento }}-php${{ matrix.php }}
+          path: ${{ steps.static.outputs.result-path }}
+          retention-days: 7
+
+  result:
+    name: Result
+    if: ${{ always() }}
+    needs: [matrix, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: magento-check-*
+          path: magento-check-results
+      - uses: lbajsarowicz/github-action-magento-extension/report@8a5a9207e21d2e29d52332b609817c6b52faec5d # v1.0.3
+        with:
+          matrix: ${{ needs.matrix.outputs.matrix }}
+          checks: validate,lint,install,phpcs,compile,static-content,unit,phpstan
+      - name: Fail unless every job succeeded
+        if: ${{ always() }}
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Jobs: $RESULTS"
+          [[ ! "$RESULTS" =~ (failure|cancelled|skipped) ]]

@@ -15,7 +15,7 @@ version=${SEQ_TEST_VERSION:-4.1.0}
 php_image=${SEQ_TEST_PHP_IMAGE:-}
 db_image=${SEQ_TEST_DB_IMAGE:-}
 magelens=v1.10.0
-install_options=(--playwright --container-only)
+install_options=(--container-only)
 case "$platform" in
     mageos) install_options+=(--mageos) ;;
     magento) ;;
@@ -166,5 +166,5 @@ fi
 
 if [[ ${2:-} == --update-readme ]]; then
     mkdir -p "$repo/.github/badges"
-    cp coverage/badges/{playwright,php,js,templates}.svg "$repo/.github/badges/"
+    cp coverage/badges/{cypress,php,js,templates}.svg "$repo/.github/badges/"
 fi
