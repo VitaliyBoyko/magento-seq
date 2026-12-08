@@ -12,9 +12,10 @@ use Magento\Framework\App\Config\Storage\WriterInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use VitaliiBoiko\Seq\Model\Config\Backend\Url;
 
-require getcwd() . '/app/bootstrap.php';
+$magentoRoot = getcwd() ?: throw new RuntimeException('Cannot resolve the Magento working directory.');
+require $magentoRoot . '/app/bootstrap.php';
 
-$objectManager = Bootstrap::create(BP, $_SERVER)->getObjectManager();
+$objectManager = Bootstrap::create($magentoRoot, $_SERVER)->getObjectManager();
 $url = 'http://runner:5341';
 $objectManager->create(Url::class)->setValue($url)->beforeSave();
 
