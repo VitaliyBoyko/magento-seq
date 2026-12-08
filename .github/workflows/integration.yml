@@ -1,0 +1,141 @@
+name: Integration
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  magelens:
+    name: ${{ matrix.platform }} ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: magento
+            version: 2.4.7-p10
+            php-image: php:8.3.36-fpm-bookworm
+            db-image: mariadb:11.8
+          - platform: magento
+            version: 2.4.8-p5
+          - platform: magento
+            version: 2.4.9
+            db-image: mariadb:11.8
+          - platform: mageos
+            version: 4.1.0
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Run MageLens with coverage
+        env:
+          SEQ_TEST_PLATFORM: ${{ matrix.platform }}
+          SEQ_TEST_VERSION: ${{ matrix.version }}
+          SEQ_TEST_PHP_IMAGE: ${{ matrix.php-image }}
+          SEQ_TEST_DB_IMAGE: ${{ matrix.db-image }}
+        run: |
+          if [[ "$SEQ_TEST_PLATFORM" == mageos ]]; then
+            bash Test/MageLens/run.sh --coverage --update-readme
+          else
+            bash Test/MageLens/run.sh --coverage
+          fi
+
+      - name: Upload README badges
+        if: >-
+          matrix.platform == 'mageos' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: readme-badges
+          path: .github/badges/*.svg
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.platform }}-${{ matrix.version }}
+          path: |
+            .magelens/*/coverage/share.html
+            .magelens/*/coverage/summary.json
+            .magelens/*/coverage/index.html
+            .magelens/*/coverage/php/
+            .magelens/*/coverage/js/
+            .magelens/*/coverage/templates/
+            .magelens/*/coverage/xml/
+            .magelens/*/coverage/badges/*.svg
+            .magelens/*/coverage/playwright-results.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  badges:
+    name: Commit README coverage badges
+    needs: magelens
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: readme-badges
+          path: ${{ runner.temp }}/readme-badges
+
+      - name: Commit changed badges to the tested PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          input="$RUNNER_TEMP/commit-badges.json"
+          python3 - > "$input" <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+
+          additions = []
+          artifacts = Path(os.environ['RUNNER_TEMP']) / 'readme-badges'
+          for name in ('playwright.svg', 'php.svg', 'js.svg', 'templates.svg'):
+              badge = Path('.github/badges') / name
+              generated = (artifacts / name).read_bytes()
+              if not badge.is_file() or badge.read_bytes() != generated:
+                  additions.append({'path': badge.as_posix(), 'contents': base64.b64encode(generated).decode()})
+
+          if additions:
+              print(json.dumps({
+                  'query': 'mutation ($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }',
+                  'variables': {'input': {
+                      'branch': {'repositoryNameWithOwner': os.environ['GITHUB_REPOSITORY'], 'branchName': os.environ['PR_BRANCH']},
+                      'expectedHeadOid': os.environ['PR_HEAD'],
+                      'message': {'headline': 'Refresh MageLens coverage badges'},
+                      'fileChanges': {'additions': additions},
+                  }},
+              }))
+          PY
+          if [[ -s "$input" ]]; then
+            gh api graphql --input "$input" --jq '.data.createCommitOnBranch.commit.url'
+          fi

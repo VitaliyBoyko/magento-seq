@@ -6,6 +6,12 @@ License: see LICENSE in the repository root.
 
 # Magento 2 Seq logging and instrumentation
 
+[![Integration CI](https://github.com/VitaliyBoyko/magento-seq/actions/workflows/integration.yml/badge.svg)](https://github.com/VitaliyBoyko/magento-seq/actions/workflows/integration.yml)
+![Playwright integration tests](.github/badges/playwright.svg)
+![PHP line coverage](.github/badges/php.svg)
+![JavaScript statement coverage](.github/badges/js.svg)
+![Template executable line coverage](.github/badges/templates.svg)
+
 `vitaliyboyko/magento-seq` forwards Magento Monolog records and custom PHP/JavaScript events to [Seq](https://datalust.co/seq) as structured CLEF logs. Use it to inspect local request flow and debug modules from one event stream. This module is for local development only.
 
 Do not install this in production. It is meant for developer machines where you want Magento logs and ad hoc instrumentation to flow into Seq without patching the project codebase.
@@ -75,6 +81,20 @@ bin/magento module:enable VitaliiBoiko_Seq
 bin/magento setup:upgrade
 bin/magento cache:flush
 ```
+
+## Integration tests and coverage
+
+GitHub Actions runs the MageLens Playwright suite on Magento Open Source 2.4.7-p10, 2.4.8-p5, and 2.4.9, and on Mage-OS 4.1.0. Each job uploads its coverage results. The tests use a local HTTP receiver to verify the Seq ingest URL, CLEF payloads, and API-key header. Focused browser tests also load the standalone RequireJS component and verify its beacon and fetch behavior.
+
+With Docker Compose, Git, cURL, and Python 3 available, run the Mage-OS suite locally and refresh the README badge images:
+
+```bash
+bash Test/MageLens/run.sh --coverage --update-readme
+```
+
+The script prints the directory under `.magelens/` that contains the report. Leave out `--update-readme` for a coverage-only run. Set `SEQ_TEST_PLATFORM`, `SEQ_TEST_VERSION`, and the image overrides shown in the [workflow](.github/workflows/integration.yml) to run another matrix entry.
+
+After the full CI matrix passes on a same-repository pull request, GitHub Actions commits any changed Mage-OS badge images to the PR branch as a separate commit. Fork pull requests receive coverage artifacts and can refresh the badges with the command above.
 
 ## Admin config
 
@@ -193,7 +213,7 @@ No. The browser posts to Magento's `/V1/vitaliiboiko-seq/collect` REST route; PH
 
 ### Does the JavaScript helper work without RequireJS?
 
-The bundled bootstrap is a RequireJS module loaded through Magento's initializer. A storefront without that initialization needs its own integration; installing this module does not establish Hyvä compatibility.
+The bundled storefront and admin layouts initialize the helper through an inline script. The separately shipped RequireJS component is available as `VitaliiBoiko_Seq/js/bootstrap` for layouts that load it explicitly.
 
 ### Do I need the Seq MCP plugin?
 

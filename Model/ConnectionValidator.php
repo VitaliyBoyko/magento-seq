@@ -68,7 +68,6 @@ class ConnectionValidator
         $errorCode = curl_errno($curl);
         $errorMessage = curl_error($curl);
         $statusCode = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        curl_close($curl);
 
         if ($errorCode !== 0) {
             throw new LocalizedException(
