@@ -8,6 +8,13 @@ License: see LICENSE in the repository root.
 
 All notable changes to this project will be documented in this file.
 
+## [2026.1.4] - 2026-12-20
+
+### Changed
+
+- Update the Mage-OS integration target and local harness default to 4.2.0 so fresh installations use supported predis dependencies without bypassing Composer security checks. Preserve the verified interceptor fingerprint and existing coverage assertions.
+- Update the PHP 8.3 integration image to the December security release 8.3.38 with its verified multiarch digest.
+
 ## [2026.1.3] - 2026-12-08
 
 ### Added

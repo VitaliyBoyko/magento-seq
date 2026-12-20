@@ -26,7 +26,7 @@ jobs:
         include:
           - platform: magento
             version: 2.4.7-p10
-            php-image: php:8.3.36-fpm-bookworm
+            php-image: php:8.3.38-fpm-bookworm@sha256:9fb1ae5da3e6593cf37d1194317f3334325f5fbd8f75f7c6d9dba6467e1ceba5
             db-image: mariadb:11.8
           - platform: magento
             version: 2.4.8-p5
@@ -34,7 +34,7 @@ jobs:
             version: 2.4.9
             db-image: mariadb:11.8
           - platform: mageos
-            version: 4.1.0
+            version: 4.2.0
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

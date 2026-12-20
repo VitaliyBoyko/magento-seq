@@ -11,7 +11,7 @@ fi
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 platform=${SEQ_TEST_PLATFORM:-mageos}
-version=${SEQ_TEST_VERSION:-4.1.0}
+version=${SEQ_TEST_VERSION:-4.2.0}
 php_image=${SEQ_TEST_PHP_IMAGE:-}
 db_image=${SEQ_TEST_DB_IMAGE:-}
 magelens=v1.10.0
@@ -110,6 +110,7 @@ else:
     fingerprints = {
         ('magento', '2.4.8-p5'): '4ef4cc151be5ac92f9f339f6150169fbd90a6387ba30839987828c8cf4e62d15',
         ('mageos', '4.1.0'): 'dc0b03aa6269852a837aa3b1ad73db34fd5b190984a836bdb80ef6a1d1b212af',
+        ('mageos', '4.2.0'): 'dc0b03aa6269852a837aa3b1ad73db34fd5b190984a836bdb80ef6a1d1b212af',
     }
     fingerprint = fingerprints.get((platform, version))
     if fingerprint:
